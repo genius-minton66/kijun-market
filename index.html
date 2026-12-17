@@ -16,6 +16,7 @@
   </header>
 
   <main>
+    <!-- 로그인 전 화면 -->
     <section id="auth-section">
       <h2>로그인 / 회원가입</h2>
       <input id="email" type="email" placeholder="이메일">
@@ -28,10 +29,40 @@
       <p id="message"></p>
     </section>
 
-    <section id="market-section" hidden>
-      <h2>상품 목록</h2>
-      <p>다음 단계에서 상품이 여기에 표시됩니다.</p>
-    </section>
+    <!-- 로그인 후 화면 -->
+    <div id="market-section" hidden>
+      <section>
+        <h2>상품 등록</h2>
+        <input id="product-name" type="text" placeholder="상품 이름">
+        <select id="product-category">
+          <option value="">카테고리 선택</option>
+          <option>교과서·참고서</option>
+          <option>필기구·문구</option>
+          <option>교복·체육복</option>
+          <option>전자기기</option>
+          <option>기타</option>
+        </select>
+        <select id="product-condition">
+          <option value="">상품 상태 선택</option>
+          <option>새 상품</option>
+          <option>거의 새것</option>
+          <option>사용감 있음</option>
+        </select>
+        <input id="product-price" type="number" min="0" placeholder="가격 (원)">
+        <label class="check"><input id="product-free" type="checkbox"> 무료 나눔</label>
+        <input id="product-place" type="text" placeholder="거래 장소 (예: 매점 앞)">
+                <label class="file-label">상품 사진 (선택)</label>
+        <input id="product-image" type="file" accept="image/*">
+        <textarea id="product-desc" placeholder="상품 설명"></textarea>
+        <button id="add-product-btn">등록하기</button>
+        <p id="product-message"></p>
+      </section>
+
+      <section>
+        <h2>상품 목록</h2>
+        <div id="product-list"></div>
+      </section>
+    </div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

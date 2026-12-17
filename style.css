@@ -12,3 +12,31 @@ button { padding: 10px 16px; border: none; border-radius: 8px;
          background: #ff7e36; color: white; cursor: pointer; }
 #logout-btn { background: white; color: #ff7e36; }
 #message { color: #d33; min-height: 20px; }
+/* ===== 상품 등록 / 목록 ===== */
+#market-section section { margin-bottom: 20px; }
+select, textarea { display: block; width: 100%; box-sizing: border-box;
+                   margin: 8px 0; padding: 10px; border: 1px solid #ddd;
+                   border-radius: 8px; font-family: inherit; }
+textarea { min-height: 80px; resize: vertical; }
+.check { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+.check input { width: auto; margin: 0; }
+#product-message { color: #ff7e36; min-height: 20px; }
+
+.product-card { border: 1px solid #eee; border-radius: 10px;
+                padding: 14px; margin-bottom: 12px; }
+.product-card h3 { margin: 8px 0 4px; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #f1f1f1; }
+.tag.status { background: #ffe8dc; color: #ff7e36; }
+.price { font-weight: bold; margin: 4px 0; }
+.desc { color: #444; white-space: pre-line; }
+.meta { font-size: 13px; color: #888; margin: 6px 0 0; }
+.empty { color: #888; }
+/* ===== 상품 사진 ===== */
+.file-label { display: block; font-size: 14px; color: #555; margin-top: 10px; }
+input[type="file"] { border: 1px dashed #ccc; background: #fafafa; }
+.product-img { width: 100%; height: 200px; object-fit: cover;
+               border-radius: 8px; margin-bottom: 10px; display: block; }
+.no-img { display: flex; align-items: center; justify-content: center;
+          background: #f3f3f3; color: #aaa; font-size: 14px; }
+button:disabled { opacity: 0.5; cursor: wait; }
