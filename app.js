@@ -531,8 +531,6 @@ detailContent.addEventListener("click", (e) => {
   }
 });
 
-document.getElementById("signup-btn").addEventListener("click", signUp);
-document.getElementById("login-btn").addEventListener("click", logIn);
 logoutBtn.addEventListener("click", logOut);
 addProductBtn.addEventListener("click", addProduct);
 document.getElementById("google-btn").addEventListener("click", logInWithGoogle);

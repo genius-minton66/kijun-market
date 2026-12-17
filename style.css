@@ -201,3 +201,4 @@ textarea { min-height: 100px; resize: vertical; }
   background: #fff; color: #222; font-size: 16px; font-weight: 700;
 }
 .divider { margin: 16px 0 4px; font-size: 13px; color: var(--gray); }
+.auth-help { margin: 12px 0 0; font-size: 13px; color: var(--gray); }
