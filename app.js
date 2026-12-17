@@ -25,6 +25,9 @@ const productMessage = document.getElementById("product-message");
 const productList = document.getElementById("product-list");
 const addProductBtn = document.getElementById("add-product-btn");
 
+let currentUserId = null;     // 지금 로그인한 학생의 ID
+let currentProducts = [];     // 화면에 보이는 상품 목록
+
 function showMessage(text) {
   message.textContent = text;
 }
@@ -70,6 +73,7 @@ async function logOut() {
 // ===== 4. 로그인 상태에 따라 화면 바꾸기 =====
 async function updateScreen(session) {
   if (session) {
+    currentUserId = session.user.id;
     const { data: profile } = await supabaseClient
       .from("profiles")
       .select("nickname")
@@ -82,6 +86,7 @@ async function updateScreen(session) {
     marketSection.hidden = false;
     loadProducts();
   } else {
+    currentUserId = null;
     userInfo.textContent = "";
     logoutBtn.hidden = true;
     authSection.hidden = false;
@@ -95,8 +100,6 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 });
 
 // ===== 5. 사진 처리 =====
-
-// 사진 크기 줄이기 (가로·세로 최대 1200px, JPG로 변환)
 function resizeImage(file, maxSize = 1200) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -124,12 +127,9 @@ function resizeImage(file, maxSize = 1200) {
   });
 }
 
-// 사진을 Storage에 올리고 주소 돌려받기
 async function uploadImage(file) {
   const { data: { session } } = await supabaseClient.auth.getSession();
   const blob = await resizeImage(file);
-
-  // 파일 이름: 학생ID/무작위번호.jpg (한글 파일명 문제 해결)
   const path = `${session.user.id}/${crypto.randomUUID()}.jpg`;
 
   const { error } = await supabaseClient.storage
@@ -157,7 +157,6 @@ async function addProduct() {
     return;
   }
 
-  // 등록하는 동안 버튼을 막아 두 번 눌리지 않게 함
   addProductBtn.disabled = true;
   productMessage.textContent = file ? "사진 올리는 중..." : "등록 중...";
 
@@ -176,11 +175,9 @@ async function addProduct() {
       place: productPlace.value.trim(),
       description: productDesc.value.trim(),
       image_url: imageUrl
-      // user_id는 DB가 자동으로 채움
     });
     if (error) throw error;
 
-    // 입력 칸 비우기
     productName.value = "";
     productCategory.value = "";
     productCondition.value = "";
@@ -226,13 +223,18 @@ function safeText(text) {
 }
 
 function renderProducts(products) {
+  currentProducts = products;
+
   if (products.length === 0) {
     productList.innerHTML = '<p class="empty">아직 등록된 상품이 없습니다.</p>';
     return;
   }
 
-  productList.innerHTML = products.map(p => `
-    <div class="product-card">
+  productList.innerHTML = products.map(p => {
+    const isMine = p.user_id === currentUserId;
+
+    return `
+    <div class="product-card ${p.status === "거래완료" ? "sold" : ""}">
       ${p.image_url
         ? `<img class="product-img" src="${safeText(p.image_url)}" alt="${safeText(p.name)}">`
         : `<div class="product-img no-img">사진 없음</div>`}
@@ -240,6 +242,7 @@ function renderProducts(products) {
         <span class="tag status">${safeText(p.status)}</span>
         ${p.category ? `<span class="tag">${safeText(p.category)}</span>` : ""}
         ${p.condition ? `<span class="tag">${safeText(p.condition)}</span>` : ""}
+        ${isMine ? `<span class="tag mine">내 상품</span>` : ""}
       </div>
       <h3>${safeText(p.name)}</h3>
       <p class="price">${p.is_free ? "무료 나눔" : Number(p.price).toLocaleString() + "원"}</p>
@@ -249,11 +252,71 @@ function renderProducts(products) {
         ${p.place ? " · " + safeText(p.place) : ""}
         · ${new Date(p.created_at).toLocaleDateString("ko-KR")}
       </p>
-    </div>
-  `).join("");
+
+      ${isMine ? `
+        <div class="my-controls">
+          <select class="status-select" data-id="${p.id}">
+            <option ${p.status === "판매중" ? "selected" : ""}>판매중</option>
+            <option ${p.status === "예약중" ? "selected" : ""}>예약중</option>
+            <option ${p.status === "거래완료" ? "selected" : ""}>거래완료</option>
+          </select>
+          <button class="delete-btn" data-id="${p.id}">삭제</button>
+        </div>
+      ` : ""}
+    </div>`;
+  }).join("");
 }
 
-// ===== 8. 버튼 연결 =====
+// ===== 8. 내 상품 관리 =====
+async function changeStatus(id, newStatus) {
+  const { error } = await supabaseClient
+    .from("products")
+    .update({ status: newStatus })
+    .eq("id", id);
+
+  if (error) alert("상태 변경 실패: " + error.message);
+  loadProducts();
+}
+
+async function deleteProduct(id) {
+  if (!confirm("이 상품을 삭제할까요? 삭제하면 되돌릴 수 없습니다.")) return;
+
+  const product = currentProducts.find(p => p.id === id);
+
+  const { error } = await supabaseClient
+    .from("products")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    alert("삭제 실패: " + error.message);
+    return;
+  }
+
+  // 사진이 있으면 Storage에서도 지우기
+  if (product && product.image_url) {
+    const path = product.image_url.split("/product-images/")[1];
+    if (path) {
+      await supabaseClient.storage.from("product-images").remove([path]);
+    }
+  }
+
+  loadProducts();
+}
+
+productList.addEventListener("change", (e) => {
+  if (e.target.classList.contains("status-select")) {
+    changeStatus(Number(e.target.dataset.id), e.target.value);
+  }
+});
+
+productList.addEventListener("click", (e) => {
+  if (e.target.classList.contains("delete-btn")) {
+    deleteProduct(Number(e.target.dataset.id));
+  }
+});
+
+// ===== 9. 버튼 연결 =====
 document.getElementById("signup-btn").addEventListener("click", signUp);
 document.getElementById("login-btn").addEventListener("click", logIn);
 logoutBtn.addEventListener("click", logOut);

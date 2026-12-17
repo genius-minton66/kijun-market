@@ -40,3 +40,10 @@ input[type="file"] { border: 1px dashed #ccc; background: #fafafa; }
 .no-img { display: flex; align-items: center; justify-content: center;
           background: #f3f3f3; color: #aaa; font-size: 14px; }
 button:disabled { opacity: 0.5; cursor: wait; }
+/* ===== 내 상품 관리 ===== */
+.tag.mine { background: #e6f4ea; color: #1e8e3e; }
+.my-controls { display: flex; gap: 8px; margin-top: 10px;
+               padding-top: 10px; border-top: 1px solid #eee; }
+.my-controls select { margin: 0; flex: 1; }
+.delete-btn { background: white; color: #d33; border: 1px solid #d33; }
+.product-card.sold { opacity: 0.5; }
