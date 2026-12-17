@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>기전마켓</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>기전마켓</h1>
+    <div id="user-area">
+      <span id="user-info"></span>
+      <button id="logout-btn" hidden>로그아웃</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="auth-section">
+      <h2>로그인 / 회원가입</h2>
+      <input id="email" type="email" placeholder="이메일">
+      <input id="password" type="password" placeholder="비밀번호 (6자 이상)">
+      <input id="nickname" type="text" placeholder="닉네임 (회원가입할 때만 입력)">
+      <div class="buttons">
+        <button id="login-btn">로그인</button>
+        <button id="signup-btn">회원가입</button>
+      </div>
+      <p id="message"></p>
+    </section>
+
+    <section id="market-section" hidden>
+      <h2>상품 목록</h2>
+      <p>다음 단계에서 상품이 여기에 표시됩니다.</p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
