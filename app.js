@@ -60,6 +60,10 @@ async function signUp() {
     showMessage("이메일, 비밀번호, 닉네임을 모두 입력해 주세요.");
     return;
   }
+    if (!email.toLowerCase().endsWith("@kijun.hs.kr")) {
+    showMessage("기전여고 학교 메일(@kijun.hs.kr)로만 가입할 수 있습니다.");
+    return;
+  }
 
   const { data, error } = await supabaseClient.auth.signUp({
     email,
