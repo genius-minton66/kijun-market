@@ -194,3 +194,10 @@ textarea { min-height: 100px; resize: vertical; }
   padding: 0 18px; border: 1px solid #d33; border-radius: 10px;
   background: #fff; color: #d33; font-weight: 700;
 }
+/* ===== 구글 로그인 버튼 ===== */
+.btn-google {
+  width: 100%; padding: 13px;
+  border: 1px solid #ddd; border-radius: 10px;
+  background: #fff; color: #222; font-size: 16px; font-weight: 700;
+}
+.divider { margin: 16px 0 4px; font-size: 13px; color: var(--gray); }

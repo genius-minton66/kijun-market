@@ -92,6 +92,30 @@ async function logOut() {
   await supabaseClient.auth.signOut();
 }
 
+// 학교 구글 계정으로 로그인
+async function logInWithGoogle() {
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: window.location.origin + window.location.pathname,
+      queryParams: {
+        hd: "kijun.hs.kr",
+        prompt: "select_account"
+      }
+    }
+  });
+  if (error) showMessage("구글 로그인 실패: " + error.message);
+}
+
+// 로그인이 거절되고 돌아왔을 때 안내하기
+const loginError = new URLSearchParams(
+  window.location.hash.substring(1) || window.location.search
+).get("error_description");
+if (loginError) {
+  showMessage("로그인 실패: 학교 구글 계정(@kijun.hs.kr)인지 확인해 주세요.");
+  history.replaceState(null, "", window.location.pathname);
+}
+
 // ===== 5. 로그인 상태에 따라 화면 바꾸기 =====
 async function updateScreen(session) {
   if (session) {
@@ -511,3 +535,4 @@ document.getElementById("signup-btn").addEventListener("click", signUp);
 document.getElementById("login-btn").addEventListener("click", logIn);
 logoutBtn.addEventListener("click", logOut);
 addProductBtn.addEventListener("click", addProduct);
+document.getElementById("google-btn").addEventListener("click", logInWithGoogle);
