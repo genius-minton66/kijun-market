@@ -4,35 +4,53 @@ const SUPABASE_KEY = "sb_publishable_elanuMi2M1KLpKC1vjmX0A_h2gHTpRv";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ===== 2. 화면 요소 가져오기 =====
+// 로그인 화면
+const authSection = document.getElementById("auth-section");
 const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
 const nicknameInput = document.getElementById("nickname");
 const message = document.getElementById("message");
+
+// 로그인 후 화면
+const marketSection = document.getElementById("market-section");
 const userInfo = document.getElementById("user-info");
 const logoutBtn = document.getElementById("logout-btn");
-const authSection = document.getElementById("auth-section");
-const marketSection = document.getElementById("market-section");
+const searchInput = document.getElementById("search-input");
+const categoryBar = document.getElementById("category-bar");
+const listTitle = document.getElementById("list-title");
+const productList = document.getElementById("product-list");
+const navHome = document.getElementById("nav-home");
+const navSell = document.getElementById("nav-sell");
+const navMine = document.getElementById("nav-mine");
 
+// 판매하기 창
+const productImage = document.getElementById("product-image");
+const imagePreview = document.getElementById("image-preview");
 const productName = document.getElementById("product-name");
 const productCategory = document.getElementById("product-category");
 const productCondition = document.getElementById("product-condition");
 const productPrice = document.getElementById("product-price");
 const productFree = document.getElementById("product-free");
 const productPlace = document.getElementById("product-place");
-const productImage = document.getElementById("product-image");
 const productDesc = document.getElementById("product-desc");
-const productMessage = document.getElementById("product-message");
-const productList = document.getElementById("product-list");
 const addProductBtn = document.getElementById("add-product-btn");
+const productMessage = document.getElementById("product-message");
 
-let currentUserId = null;     // 지금 로그인한 학생의 ID
-let currentProducts = [];     // 화면에 보이는 상품 목록
+// 상품 정보 창
+const detailContent = document.getElementById("detail-content");
+
+// ===== 3. 지금 상태를 기억하는 변수 =====
+let currentUserId = null;     // 로그인한 학생의 ID
+let allProducts = [];         // DB에서 불러온 전체 상품
+let selectedCategory = "";    // 고른 카테고리 ("" = 전체)
+let searchText = "";          // 검색어
+let showMineOnly = false;     // '내 상품'만 보기
 
 function showMessage(text) {
   message.textContent = text;
 }
 
-// ===== 3. 회원가입 / 로그인 / 로그아웃 =====
+// ===== 4. 회원가입 / 로그인 / 로그아웃 =====
 async function signUp() {
   const email = emailInput.value.trim();
   const password = passwordInput.value;
@@ -70,7 +88,7 @@ async function logOut() {
   await supabaseClient.auth.signOut();
 }
 
-// ===== 4. 로그인 상태에 따라 화면 바꾸기 =====
+// ===== 5. 로그인 상태에 따라 화면 바꾸기 =====
 async function updateScreen(session) {
   if (session) {
     currentUserId = session.user.id;
@@ -81,16 +99,16 @@ async function updateScreen(session) {
       .single();
 
     userInfo.textContent = (profile ? profile.nickname : session.user.email) + "님";
-    logoutBtn.hidden = false;
     authSection.hidden = true;
     marketSection.hidden = false;
     loadProducts();
   } else {
     currentUserId = null;
     userInfo.textContent = "";
-    logoutBtn.hidden = true;
     authSection.hidden = false;
     marketSection.hidden = true;
+    closeModal("sell-modal");
+    closeModal("detail-modal");
     showMessage("");
   }
 }
@@ -99,7 +117,31 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
   setTimeout(() => updateScreen(session), 0);
 });
 
-// ===== 5. 사진 처리 =====
+// ===== 6. 팝업 창 열고 닫기 =====
+function openModal(id) {
+  document.getElementById(id).hidden = false;
+  document.body.classList.add("no-scroll");
+}
+
+function closeModal(id) {
+  document.getElementById(id).hidden = true;
+  document.body.classList.remove("no-scroll");
+}
+
+// ✕ 버튼을 누르면 닫기
+document.querySelectorAll(".close-btn").forEach(btn => {
+  btn.addEventListener("click", () => closeModal(btn.dataset.close));
+});
+
+// 창 바깥의 어두운 부분을 누르면 닫기
+document.querySelectorAll(".modal").forEach(modal => {
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal(modal.id);
+  });
+});
+
+// ===== 7. 사진 처리 =====
+// 사진 크기 줄이기 (가로·세로 최대 1200px, JPG로 변환)
 function resizeImage(file, maxSize = 1200) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -127,10 +169,11 @@ function resizeImage(file, maxSize = 1200) {
   });
 }
 
+// 사진을 Storage에 올리고 주소 돌려받기
 async function uploadImage(file) {
   const { data: { session } } = await supabaseClient.auth.getSession();
   const blob = await resizeImage(file);
-  const path = `${session.user.id}/${crypto.randomUUID()}.jpg`;
+  const path = `${session.user.id}/${crypto.randomUUID()}.jpg`;   // 한글 파일명 문제 없음
 
   const { error } = await supabaseClient.storage
     .from("product-images")
@@ -141,7 +184,34 @@ async function uploadImage(file) {
   return data.publicUrl;
 }
 
-// ===== 6. 상품 등록 =====
+// 사진을 고르면 미리보기 보여 주기
+productImage.addEventListener("change", () => {
+  const file = productImage.files[0];
+  if (file) {
+    imagePreview.src = URL.createObjectURL(file);
+    imagePreview.hidden = false;
+  } else {
+    imagePreview.hidden = true;
+    imagePreview.removeAttribute("src");
+  }
+});
+
+// ===== 8. 상품 등록 =====
+function resetSellForm() {
+  productImage.value = "";
+  imagePreview.hidden = true;
+  imagePreview.removeAttribute("src");
+  productName.value = "";
+  productCategory.value = "";
+  productCondition.value = "";
+  productPrice.value = "";
+  productPrice.disabled = false;
+  productFree.checked = false;
+  productPlace.value = "";
+  productDesc.value = "";
+  productMessage.textContent = "";
+}
+
 async function addProduct() {
   const name = productName.value.trim();
   const isFree = productFree.checked;
@@ -175,20 +245,13 @@ async function addProduct() {
       place: productPlace.value.trim(),
       description: productDesc.value.trim(),
       image_url: imageUrl
+      // user_id는 DB가 자동으로 채움
     });
     if (error) throw error;
 
-    productName.value = "";
-    productCategory.value = "";
-    productCondition.value = "";
-    productPrice.value = "";
-    productFree.checked = false;
-    productPrice.disabled = false;
-    productPlace.value = "";
-    productImage.value = "";
-    productDesc.value = "";
-
-    productMessage.textContent = "등록되었습니다!";
+    resetSellForm();
+    closeModal("sell-modal");
+    goHome();
     loadProducts();
   } catch (err) {
     productMessage.textContent = "등록 실패: " + err.message;
@@ -202,7 +265,7 @@ productFree.addEventListener("change", () => {
   if (productFree.checked) productPrice.value = "";
 });
 
-// ===== 7. 상품 목록 불러오기 =====
+// ===== 9. 상품 목록 불러오기와 거르기 =====
 async function loadProducts() {
   const { data, error } = await supabaseClient
     .from("products")
@@ -213,61 +276,130 @@ async function loadProducts() {
     productList.textContent = "상품을 불러오지 못했습니다: " + error.message;
     return;
   }
-  renderProducts(data);
+  allProducts = data;
+  applyFilters();
 }
 
+// 카테고리, 검색어, '내 상품' 조건에 맞는 상품만 골라 보여 주기
+function applyFilters() {
+  let list = allProducts;
+
+  if (showMineOnly) {
+    list = list.filter(p => p.user_id === currentUserId);
+  }
+  if (selectedCategory) {
+    list = list.filter(p => p.category === selectedCategory);
+  }
+  if (searchText) {
+    const keyword = searchText.toLowerCase();
+    list = list.filter(p =>
+      (p.name || "").toLowerCase().includes(keyword) ||
+      (p.description || "").toLowerCase().includes(keyword)
+    );
+  }
+
+  if (showMineOnly) {
+    listTitle.textContent = "내가 올린 상품";
+  } else {
+    listTitle.textContent = selectedCategory || "최근 등록된 상품";
+  }
+
+  renderProducts(list);
+}
+
+// ===== 10. 화면에 그리기 =====
+// 학생이 입력한 글자를 안전하게 보여 주기 위한 장치
 function safeText(text) {
   const div = document.createElement("div");
   div.textContent = text ?? "";
   return div.innerHTML;
 }
 
-function renderProducts(products) {
-  currentProducts = products;
+function priceText(p) {
+  return p.is_free ? "무료 나눔" : Number(p.price).toLocaleString() + "원";
+}
 
+// "3분 전", "2일 전"처럼 보여 주기
+function timeAgo(dateString) {
+  const seconds = (Date.now() - new Date(dateString).getTime()) / 1000;
+  if (seconds < 60) return "방금 전";
+  if (seconds < 3600) return Math.floor(seconds / 60) + "분 전";
+  if (seconds < 86400) return Math.floor(seconds / 3600) + "시간 전";
+  if (seconds < 86400 * 7) return Math.floor(seconds / 86400) + "일 전";
+  return new Date(dateString).toLocaleDateString("ko-KR");
+}
+
+// 상품 목록 (바둑판 배열)
+function renderProducts(products) {
   if (products.length === 0) {
-    productList.innerHTML = '<p class="empty">아직 등록된 상품이 없습니다.</p>';
+    const text = showMineOnly ? "아직 올린 상품이 없습니다." : "조건에 맞는 상품이 없습니다.";
+    productList.innerHTML = `<p class="empty">${text}</p>`;
     return;
   }
 
-  productList.innerHTML = products.map(p => {
-    const isMine = p.user_id === currentUserId;
-
-    return `
-    <div class="product-card ${p.status === "거래완료" ? "sold" : ""}">
-      ${p.image_url
-        ? `<img class="product-img" src="${safeText(p.image_url)}" alt="${safeText(p.name)}">`
-        : `<div class="product-img no-img">사진 없음</div>`}
-      <div class="tags">
-        <span class="tag status">${safeText(p.status)}</span>
-        ${p.category ? `<span class="tag">${safeText(p.category)}</span>` : ""}
-        ${p.condition ? `<span class="tag">${safeText(p.condition)}</span>` : ""}
-        ${isMine ? `<span class="tag mine">내 상품</span>` : ""}
+  productList.innerHTML = products.map(p => `
+    <div class="product-card" data-id="${p.id}">
+      <div class="thumb">
+        ${p.image_url
+          ? `<img src="${safeText(p.image_url)}" alt="${safeText(p.name)}" loading="lazy">`
+          : `<div class="no-img">사진 없음</div>`}
+        ${p.status !== "판매중" ? `<span class="status-badge">${safeText(p.status)}</span>` : ""}
       </div>
-      <h3>${safeText(p.name)}</h3>
-      <p class="price">${p.is_free ? "무료 나눔" : Number(p.price).toLocaleString() + "원"}</p>
-      <p class="desc">${safeText(p.description)}</p>
-      <p class="meta">
-        ${safeText(p.profiles ? p.profiles.nickname : "알 수 없음")}
-        ${p.place ? " · " + safeText(p.place) : ""}
-        · ${new Date(p.created_at).toLocaleDateString("ko-KR")}
-      </p>
-
-      ${isMine ? `
-        <div class="my-controls">
-          <select class="status-select" data-id="${p.id}">
-            <option ${p.status === "판매중" ? "selected" : ""}>판매중</option>
-            <option ${p.status === "예약중" ? "selected" : ""}>예약중</option>
-            <option ${p.status === "거래완료" ? "selected" : ""}>거래완료</option>
-          </select>
-          <button class="delete-btn" data-id="${p.id}">삭제</button>
-        </div>
-      ` : ""}
-    </div>`;
-  }).join("");
+      <p class="card-name">${safeText(p.name)}</p>
+      <p class="card-price ${p.is_free ? "free" : ""}">${priceText(p)}</p>
+      <p class="card-meta">${p.place ? safeText(p.place) + " · " : ""}${timeAgo(p.created_at)}</p>
+    </div>
+  `).join("");
 }
 
-// ===== 8. 내 상품 관리 =====
+// 상품 정보 창
+function openDetail(id) {
+  const p = allProducts.find(item => item.id === id);
+  if (!p) return;
+
+  const isMine = p.user_id === currentUserId;
+  const nickname = p.profiles ? p.profiles.nickname : "알 수 없음";
+
+  detailContent.innerHTML = `
+    ${p.image_url
+      ? `<img class="detail-img" src="${safeText(p.image_url)}" alt="${safeText(p.name)}">`
+      : `<div class="detail-img no-img">사진 없음</div>`}
+
+    <div class="seller">
+      <div class="avatar">${safeText(nickname.charAt(0))}</div>
+      <div>
+        <p class="seller-name">${safeText(nickname)}</p>
+        <p class="seller-sub">${p.place ? "거래 장소: " + safeText(p.place) : "거래 장소 미정"}</p>
+      </div>
+    </div>
+
+    <div class="tags">
+      <span class="tag status">${safeText(p.status)}</span>
+      ${p.category ? `<span class="tag">${safeText(p.category)}</span>` : ""}
+      ${p.condition ? `<span class="tag">${safeText(p.condition)}</span>` : ""}
+    </div>
+    <h3 class="detail-name">${safeText(p.name)}</h3>
+    <p class="detail-price">${priceText(p)}</p>
+    <p class="detail-time">${timeAgo(p.created_at)}</p>
+    <p class="detail-desc">${safeText(p.description) || "설명이 없습니다."}</p>
+
+    ${isMine ? `
+      <div class="my-controls">
+        <select class="status-select" data-id="${p.id}">
+          <option ${p.status === "판매중" ? "selected" : ""}>판매중</option>
+          <option ${p.status === "예약중" ? "selected" : ""}>예약중</option>
+          <option ${p.status === "거래완료" ? "selected" : ""}>거래완료</option>
+        </select>
+        <button class="delete-btn" data-id="${p.id}">삭제</button>
+      </div>
+    ` : `
+      <p class="contact-note">채팅 기능은 준비 중이에요. 판매자를 학교에서 직접 만나 거래해 주세요.</p>
+    `}
+  `;
+  openModal("detail-modal");
+}
+
+// ===== 11. 내 상품 관리 =====
 async function changeStatus(id, newStatus) {
   const { error } = await supabaseClient
     .from("products")
@@ -275,13 +407,14 @@ async function changeStatus(id, newStatus) {
     .eq("id", id);
 
   if (error) alert("상태 변경 실패: " + error.message);
-  loadProducts();
+  await loadProducts();
+  openDetail(id);    // 바뀐 내용으로 정보 창 다시 그리기
 }
 
 async function deleteProduct(id) {
   if (!confirm("이 상품을 삭제할까요? 삭제하면 되돌릴 수 없습니다.")) return;
 
-  const product = currentProducts.find(p => p.id === id);
+  const product = allProducts.find(p => p.id === id);
 
   const { error } = await supabaseClient
     .from("products")
@@ -301,22 +434,75 @@ async function deleteProduct(id) {
     }
   }
 
+  closeModal("detail-modal");
   loadProducts();
 }
 
-productList.addEventListener("change", (e) => {
+// ===== 12. 메뉴와 버튼 연결 =====
+function setActiveNav(button) {
+  navHome.classList.remove("active");
+  navMine.classList.remove("active");
+  button.classList.add("active");
+}
+
+function goHome() {
+  showMineOnly = false;
+  setActiveNav(navHome);
+  applyFilters();
+}
+
+navHome.addEventListener("click", () => {
+  goHome();
+  window.scrollTo(0, 0);
+});
+
+navMine.addEventListener("click", () => {
+  showMineOnly = true;
+  setActiveNav(navMine);
+  applyFilters();
+  window.scrollTo(0, 0);
+});
+
+navSell.addEventListener("click", () => {
+  resetSellForm();
+  openModal("sell-modal");
+});
+
+// 카테고리 버튼
+categoryBar.addEventListener("click", (e) => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  categoryBar.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+  chip.classList.add("active");
+  selectedCategory = chip.dataset.category;
+  applyFilters();
+});
+
+// 검색창 (글자를 칠 때마다 바로 거르기)
+searchInput.addEventListener("input", () => {
+  searchText = searchInput.value.trim();
+  applyFilters();
+});
+
+// 상품 카드를 누르면 정보 창 열기
+productList.addEventListener("click", (e) => {
+  const card = e.target.closest(".product-card");
+  if (card) openDetail(Number(card.dataset.id));
+});
+
+// 정보 창 안의 상태 변경, 삭제
+detailContent.addEventListener("change", (e) => {
   if (e.target.classList.contains("status-select")) {
     changeStatus(Number(e.target.dataset.id), e.target.value);
   }
 });
 
-productList.addEventListener("click", (e) => {
+detailContent.addEventListener("click", (e) => {
   if (e.target.classList.contains("delete-btn")) {
     deleteProduct(Number(e.target.dataset.id));
   }
 });
 
-// ===== 9. 버튼 연결 =====
 document.getElementById("signup-btn").addEventListener("click", signUp);
 document.getElementById("login-btn").addEventListener("click", logIn);
 logoutBtn.addEventListener("click", logOut);

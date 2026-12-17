@@ -7,63 +7,105 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>기전마켓</h1>
-    <div id="user-area">
-      <span id="user-info"></span>
-      <button id="logout-btn" hidden>로그아웃</button>
-    </div>
-  </header>
 
-  <main>
-    <!-- 로그인 전 화면 -->
-    <section id="auth-section">
-      <h2>로그인 / 회원가입</h2>
+  <!-- ===== 로그인 화면 ===== -->
+  <div id="auth-section" class="auth-page">
+    <div class="auth-box">
+      <h1 class="logo">기전마켓</h1>
+      <p class="auth-sub">기전여고 학생들의 교내 중고거래</p>
       <input id="email" type="email" placeholder="이메일">
       <input id="password" type="password" placeholder="비밀번호 (6자 이상)">
       <input id="nickname" type="text" placeholder="닉네임 (회원가입할 때만 입력)">
-      <div class="buttons">
-        <button id="login-btn">로그인</button>
-        <button id="signup-btn">회원가입</button>
-      </div>
+      <button id="login-btn" class="btn-primary">로그인</button>
+      <button id="signup-btn" class="btn-outline">회원가입</button>
       <p id="message"></p>
-    </section>
-
-    <!-- 로그인 후 화면 -->
-    <div id="market-section" hidden>
-      <section>
-        <h2>상품 등록</h2>
-        <input id="product-name" type="text" placeholder="상품 이름">
-        <select id="product-category">
-          <option value="">카테고리 선택</option>
-          <option>교과서·참고서</option>
-          <option>필기구·문구</option>
-          <option>교복·체육복</option>
-          <option>전자기기</option>
-          <option>기타</option>
-        </select>
-        <select id="product-condition">
-          <option value="">상품 상태 선택</option>
-          <option>새 상품</option>
-          <option>거의 새것</option>
-          <option>사용감 있음</option>
-        </select>
-        <input id="product-price" type="number" min="0" placeholder="가격 (원)">
-        <label class="check"><input id="product-free" type="checkbox"> 무료 나눔</label>
-        <input id="product-place" type="text" placeholder="거래 장소 (예: 매점 앞)">
-                <label class="file-label">상품 사진 (선택)</label>
-        <input id="product-image" type="file" accept="image/*">
-        <textarea id="product-desc" placeholder="상품 설명"></textarea>
-        <button id="add-product-btn">등록하기</button>
-        <p id="product-message"></p>
-      </section>
-
-      <section>
-        <h2>상품 목록</h2>
-        <div id="product-list"></div>
-      </section>
     </div>
-  </main>
+  </div>
+
+  <!-- ===== 로그인 후 화면 ===== -->
+  <div id="market-section" hidden>
+
+    <!-- 위쪽: 로고, 검색창, 카테고리 -->
+    <header class="top-bar">
+      <div class="top-row">
+        <h1 class="logo">기전마켓</h1>
+        <div class="user-area">
+          <span id="user-info"></span>
+          <button id="logout-btn" class="btn-text">로그아웃</button>
+        </div>
+      </div>
+      <input id="search-input" class="search" type="search" placeholder="어떤 물건을 찾고 있나요?">
+      <div id="category-bar" class="category-bar">
+        <button class="chip active" data-category="">전체</button>
+        <button class="chip" data-category="교과서·참고서">교과서·참고서</button>
+        <button class="chip" data-category="필기구·문구">필기구·문구</button>
+        <button class="chip" data-category="교복·체육복">교복·체육복</button>
+        <button class="chip" data-category="전자기기">전자기기</button>
+        <button class="chip" data-category="기타">기타</button>
+      </div>
+    </header>
+
+    <!-- 가운데: 상품 목록 -->
+    <main class="content">
+      <h2 id="list-title" class="list-title">최근 등록된 상품</h2>
+      <div id="product-list" class="product-grid"></div>
+    </main>
+
+    <!-- 아래쪽: 메뉴 -->
+    <nav class="bottom-nav">
+      <button id="nav-home" class="nav-item active">🏠<span>홈</span></button>
+      <button id="nav-sell" class="nav-item">➕<span>판매하기</span></button>
+      <button id="nav-mine" class="nav-item">📦<span>내 상품</span></button>
+    </nav>
+  </div>
+
+  <!-- ===== 판매하기 창 ===== -->
+  <div id="sell-modal" class="modal" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>판매하기</h2>
+        <button class="close-btn" data-close="sell-modal">✕</button>
+      </div>
+
+      <label class="field-label">상품 사진 (선택)</label>
+      <input id="product-image" type="file" accept="image/*">
+      <img id="image-preview" class="image-preview" alt="사진 미리보기" hidden>
+
+      <input id="product-name" type="text" placeholder="상품 이름">
+      <select id="product-category">
+        <option value="">카테고리 선택</option>
+        <option>교과서·참고서</option>
+        <option>필기구·문구</option>
+        <option>교복·체육복</option>
+        <option>전자기기</option>
+        <option>기타</option>
+      </select>
+      <select id="product-condition">
+        <option value="">상품 상태 선택</option>
+        <option>새 상품</option>
+        <option>거의 새것</option>
+        <option>사용감 있음</option>
+      </select>
+      <input id="product-price" type="number" min="0" placeholder="가격 (원)">
+      <label class="check"><input id="product-free" type="checkbox"> 무료 나눔</label>
+      <input id="product-place" type="text" placeholder="거래 장소 (예: 매점 앞)">
+      <textarea id="product-desc" placeholder="상품 설명 (상태, 사용 기간 등)"></textarea>
+
+      <button id="add-product-btn" class="btn-primary">등록하기</button>
+      <p id="product-message"></p>
+    </div>
+  </div>
+
+  <!-- ===== 상품 상세 창 ===== -->
+  <div id="detail-modal" class="modal" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>상품 정보</h2>
+        <button class="close-btn" data-close="detail-modal">✕</button>
+      </div>
+      <div id="detail-content"></div>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
